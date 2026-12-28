@@ -1,12 +1,16 @@
-# 梦魇 V2.0.2
+# 梦魇 V2.0.3
+
+作者 **轻舟逸梦**　·　博客 [qzym.top](https://qzym.top)
 
 Windows 桌面快捷键工具，使用 AutoHotkey v2。设置窗口采用浅色侧栏和 Windows 11 风格控件。托盘可快速控制五组功能。
 
 ## 安装与升级
 
-在 Windows 10 或 11 x64 上运行 `Mengyan-Setup-2.0.2-x64.exe`。安装包内含运行时，无需另外安装 AutoHotkey。可以选择当前用户或所有用户，按需创建桌面快捷方式。
+在 Windows 10 或 11 x64 上运行 `Mengyan-Setup-2.0.3-x64.exe`。安装包内含运行时，无需另外安装 AutoHotkey。可以选择当前用户或所有用户，按需创建桌面快捷方式。
 
-再次运行安装包时，安装向导按原应用 ID 识别已有安装，沿用上次安装范围和路径。更高版本会升级，同版本可修复，低版本会被拦截。升级前保存编辑中的内容，如有文件占用请按向导提示关闭梦魇。安装包不会写入或删除 `%APPDATA%\Mengyan` 中的设置。
+再次运行安装包时，安装向导按原应用 ID 识别已有安装，沿用上次安装范围和路径。更高版本会升级，同版本可修复，低版本会被拦截。安装包不会写入或删除 `%APPDATA%\Mengyan` 中的设置。
+
+从 V2.0.3 安装包开始，升级或修复前请保存正在编辑的内容。点击「安装」后，向导会自动退出目标目录中运行的梦魇，等待退出后再替换文件。仅检查更新、打开向导或被拦截降级时，程序会继续运行。如果因权限等原因无法自动退出，请右键托盘图标选择「退出梦魇」后重试。安装完成后可以勾选「启动梦魇」。
 
 如果只检测到旧版登录任务，向导会提示旧程序位置。建议先退出旧版，再安装新版，在 **常规设置 → 登录时启动** 选择需要的模式，按提示接管旧任务。卸载前请在常规设置关闭登录自启动。
 
@@ -27,10 +31,10 @@ Windows 桌面快捷键工具，使用 AutoHotkey v2。设置窗口采用浅色�
 
 默认只访问 GitHub，**同时检查 mengyan.qzym.top** 初始关闭。服务器准备好之前无须改动 DNS 或服务器，也不需要上传 `update.json`。
 
-以后为 `mengyan.qzym.top` 配置 HTTPS，在站点的 `/download/` 目录先上传安装包，再把同次构建的 `dist/update.json` 原样放到站点根目录，确保两个地址直接返回文件且不重定向。清单由构建脚本按固定顺序生成，包含 `version`、`downloadUrl` 和 `sha256`。V2.0.2 示例路径如下。
+以后为 `mengyan.qzym.top` 配置 HTTPS，在站点的 `/download/` 目录先上传安装包，再把同次构建的 `dist/update.json` 原样放到站点根目录，确保两个地址直接返回文件且不重定向。清单由构建脚本按固定顺序生成，包含 `version`、`downloadUrl` 和 `sha256`。V2.0.3 示例路径如下。
 
 - `https://mengyan.qzym.top/update.json`
-- `https://mengyan.qzym.top/download/Mengyan-Setup-2.0.2-x64.exe`
+- `https://mengyan.qzym.top/download/Mengyan-Setup-2.0.3-x64.exe`
 
 勾选托盘里的“同时检查 mengyan.qzym.top”，再点“检查更新”验证。以后每次检查都会并行访问两个来源，忽略失败来源，取较高的正式版本，同版本优先 GitHub。两边都失败时不判定为最新版。服务器下载路径必须匹配固定域名、版本和文件名。清单中的 SHA-256 供手动校验，程序只打开浏览器，不会校验浏览器下载到磁盘的文件。
 
@@ -86,12 +90,12 @@ pwsh -File .\tools\Build.ps1 -Bootstrap
 
 ### 发布到 GitHub Releases
 
-1. 本次可直接发布 V2.0.2。下次发布先将 `lib/Settings.ahk` 中的 `AppVersion` 提高到例如 `V2.0.3`，重新构建并提交代码。请保持 `tools/Mengyan.iss` 中的 AppId 不变。检查 `git status` 和 `git log -1`，确认提交后执行 `git push origin main`。构建产物位于被 Git 忽略的 `dist` 目录。
-2. 打开 [新建发行版](https://github.com/qzymeng/AHK-mengyan/releases/new)，选择新标签 `v2.0.2`，目标分支选刚推送的 `main`。标题可填“梦魇 V2.0.2”，填写变更说明。标签须为三段数字，可带 `v` 或 `V` 前缀。
-3. 附加 `dist/Mengyan-Setup-2.0.2-x64.exe` 和对应的 `.exe.sha256`。不要勾选预发行版，设为最新发行版，点击 **Publish release**。不要只保存草稿。参见 [GitHub 发布流程](https://docs.github.com/zh/repositories/releasing-projects-on-github/managing-releases-in-a-repository)。
-4. 在已配置凭据的电脑点击“检查更新”。若本机是 V2.0.2 且 GitHub 也为 V2.0.2，显示同版即验证成功。发布 V2.0.3 后，V2.0.2 才会收到升级提示。仅推送提交、标签或上传源码 ZIP 不足以生成正式发行版。
+1. 本次可直接发布 V2.0.3。下次发布先将 `lib/Settings.ahk` 中的 `AppVersion` 提高到例如 `V2.0.4`，重新构建并提交代码。请保持 `tools/Mengyan.iss` 中的 AppId 不变。检查 `git status` 和 `git log -1`，确认提交后执行 `git push origin main`。构建产物位于被 Git 忽略的 `dist` 目录。
+2. 打开 [新建发行版](https://github.com/qzymeng/AHK-mengyan/releases/new)，选择新标签 `v2.0.3`，目标分支选刚推送的 `main`。标题可填“梦魇 V2.0.3”，填写变更说明。标签须为三段数字，可带 `v` 或 `V` 前缀。
+3. 附加 `dist/Mengyan-Setup-2.0.3-x64.exe` 和对应的 `.exe.sha256`。不要勾选预发行版，设为最新发行版，点击 **Publish release**。不要只保存草稿。参见 [GitHub 发布流程](https://docs.github.com/zh/repositories/releasing-projects-on-github/managing-releases-in-a-repository)。
+4. 在已配置凭据的电脑点击“检查更新”。若本机是 V2.0.3 且 GitHub 也为 V2.0.3，显示同版即验证成功。发布 V2.0.4 后，V2.0.3 才会收到升级提示。仅推送提交、标签或上传源码 ZIP 不足以生成正式发行版。
 
-使用项目内的便携编译器构建后，可执行 `pwsh -File .\tools\Test-Installer.ps1`。测试使用随机应用 ID 和独立临时目录，创建当前用户的临时卸载记录，验证首次安装、独立程序自检、同版修复、模拟跨版本升级、阻止降级及卸载。模拟版本仅改变安装包元数据，不发布代码。
+使用项目内的便携编译器构建后，可执行 `pwsh -File .\tools\Test-Installer.ps1`。测试使用随机应用 ID 和独立临时目录，创建当前用户的临时卸载记录，验证首次安装、独立程序自检、同版修复、模拟跨版本升级、阻止降级及卸载。升级测试会运行两份独立的 AutoHotkey 常驻测试程序，检查目标程序正常退出，另一目录的同名程序保持运行。
 
 ## 项目结构与验证
 

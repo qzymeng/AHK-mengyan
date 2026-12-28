@@ -332,7 +332,10 @@ SystemPage(g) {
     g.AddPicture(Box(244,405,48,48) " BackgroundFFFFFF",AppIcon)
     LabelAt(g,"梦魇",310,399,48,32,13,"182437","FFFFFF",true)
     VersionBadge(g,361,403,AppVersion)
-    LabelAt(g,"运行环境  AutoHotkey " A_AhkVersion "    ·    作者  梦魇",310,433,375,24,10,"526279")
+    LabelAt(g,"AutoHotkey " A_AhkVersion,446,403,205,24,10,"526279")
+    blog := g.AddLink(Box(310,436,365,24) " BackgroundFFFFFF c526279",
+        '作者  轻舟逸梦    ·    博客  <a href="https://qzym.top">qzym.top</a>')
+    FontFor(blog,10)
     LabelAt(g,"本次启动于 " started,310,462,380,24,10,"526279")
     ButtonAt(g,"检查更新",686,401,116,36,CheckNow,"key")
     ButtonAt(g,"配置目录",686,448,116,36,OpenConfig)

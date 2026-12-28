@@ -53,7 +53,7 @@ Push-Location $root
 try {
     & $base '/ErrorStdOut=UTF-8' '/validate' "$root\梦魇.ahk" 2>&1 | Out-Host
     if ($LASTEXITCODE) {throw 'AHK 语法校验失败'}
-    $directives = ";@Ahk2Exe-SetVersion $ver.0`n;@Ahk2Exe-SetProductName 梦魇`n;@Ahk2Exe-SetDescription 梦魇快捷键管理`n"
+    $directives = ";@Ahk2Exe-SetVersion $ver.0`n;@Ahk2Exe-SetProductName 梦魇`n;@Ahk2Exe-SetCompanyName 轻舟逸梦`n;@Ahk2Exe-SetDescription 梦魇快捷键管理`n"
     [IO.File]::WriteAllText($entry,$directives+[IO.File]::ReadAllText("$root\梦魇.ahk"),[Text.UTF8Encoding]::new($true))
     $params = "/in `"$entry`" /out `"$exe`" /base `"$base`" /cp 65001 /compress 0 /silent"
     $p = Start-Process -FilePath $compiler -ArgumentList $params -WindowStyle Hidden -Wait -PassThru -RedirectStandardOutput "$work\compiler.log" -RedirectStandardError "$work\compiler.err"

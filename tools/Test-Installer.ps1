@@ -1,4 +1,5 @@
 #requires -Version 7.0
+param([string]$AhkDir)
 # 为每次测试分配独立 AppId、临时安装目录及当前用户卸载项。
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -20,6 +21,29 @@ $iss = $iss.Replace('AppName=梦魇',"AppName=Smoke-$id").Replace('AppVerName=�
 $iss = $iss.Replace('DefaultDirName={autopf64}\梦魇',"DefaultDirName=$app")
 $iss = $iss -replace '(?ms)^\[Icons\].*?^\[Code\]','[Code]'
 if ($iss -match '(?m)^\[(Icons|Run)\]' -or !$iss.Contains($id)) {throw '测试隔离失败'}
+# 用同一运行时模拟常驻旧版，不读取用户配置、不注册快捷键或检查更新。
+function New-ResidentFixture {
+    if (!$AhkDir) {
+        $AhkDir = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AutoHotkey' -ErrorAction SilentlyContinue).InstallLocation
+        if (!$AhkDir) { $AhkDir = Join-Path $env:ProgramFiles 'AutoHotkey' }
+    }
+    $script = @'
+;@Ahk2Exe-SetVersion 2.0.0.0
+#Requires AutoHotkey v2.0
+#SingleInstance Off
+#NoTrayIcon
+Persistent()
+A_TrayMenu.Delete()
+SetTimer((*) => ExitApp(99), -60000)
+OnExit((reason, *) => FileAppend(reason, A_ScriptDir "\exit.txt"))
+FileAppend("ready", A_ScriptDir "\ready.txt")
+'@
+    [IO.File]::WriteAllText("$testDir\resident.ahk",$script,[Text.UTF8Encoding]::new($true))
+    $argsList = "/in `"$testDir\resident.ahk`" /out `"$testDir\梦魇.exe`" /base `"$AhkDir\v2\AutoHotkey64.exe`" /cp 65001 /compress 0 /silent"
+    $build = Start-Process -FilePath "$AhkDir\Compiler\Ahk2Exe.exe" -ArgumentList $argsList -WindowStyle Hidden -Wait -PassThru
+    if ($build.ExitCode) {throw '常驻测试程序编译失败'}
+    Copy-Item -LiteralPath "$testDir\梦魇.exe" -Destination "$app\梦魇.exe" -Force
+}
 function Invoke-TestInstall($Version,$Phase,$ExpectError=$false) {
     $setup = "$testDir\Mengyan-Setup-$Version-x64.exe"
     if (!(Test-Path -LiteralPath $setup)) {
@@ -28,6 +52,8 @@ function Invoke-TestInstall($Version,$Phase,$ExpectError=$false) {
     }
     $log = "$testDir\$Phase.log"
     $params = "/CURRENTUSER /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /NOICONS /LOG=`"$log`""
+    # 禁用系统的文件占用处理，单独验证安装向导的退出逻辑。
+    if ($Phase -eq 'upgrade') { $params += ' /NOCLOSEAPPLICATIONS' }
     $p = Start-Process -FilePath $setup -ArgumentList $params -WindowStyle Hidden -PassThru -Wait
     if (($p.ExitCode -ne 0) -ne $ExpectError) {throw "安装结果不符 $Phase $($p.ExitCode) $log"}
     $entry = Get-ItemProperty -LiteralPath $key
@@ -49,7 +75,23 @@ try {
     Invoke-TestInstall $current 'fresh'
     [IO.File]::WriteAllText($marker,$id)
     Invoke-TestInstall $current 'repair'
-    Invoke-TestInstall $next 'upgrade'
+    New-ResidentFixture
+    $residents = @()
+    try {
+        foreach ($dir in $app,$testDir) {
+            $residents += Start-Process -FilePath "$dir\梦魇.exe" -WindowStyle Hidden -PassThru
+            for ($i=0; $i -lt 100 -and !(Test-Path -LiteralPath "$dir\ready.txt"); $i++) { Start-Sleep -Milliseconds 50 }
+            if (!(Test-Path -LiteralPath "$dir\ready.txt")) {throw '常驻测试程序未就绪'}
+        }
+        Invoke-TestInstall $next 'upgrade'
+        if (!$residents[0].HasExited -or [IO.File]::ReadAllText("$app\exit.txt") -ne 'Close') { throw '旧版未正常退出' }
+        if ($residents[1].HasExited) { throw '误关了其他目录的同名程序' }
+        Write-Output 'PASS graceful exit and path isolation'
+    } finally {
+        foreach ($resident in $residents) {
+            if (!$resident.HasExited) { $resident.Kill(); $resident.WaitForExit() }
+        }
+    }
     Invoke-TestInstall $current 'downgrade' $true
 } finally {
     if (Test-Path -LiteralPath $source) {Remove-Item -LiteralPath $source}

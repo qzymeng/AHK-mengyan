@@ -10,7 +10,9 @@ AppId={{{#ProductId}}
 AppName=梦魇
 AppVersion={#ReleaseVersion}
 AppVerName=梦魇 V{#ReleaseVersion}
-AppPublisher=梦魇
+AppPublisher=轻舟逸梦
+AppPublisherURL=https://qzym.top
+VersionInfoCompany=轻舟逸梦
 AppUpdatesURL=https://github.com/qzymeng/AHK-mengyan/releases
 VersionInfoVersion={#ReleaseVersion}.0
 VersionInfoProductName=梦魇
@@ -55,6 +57,8 @@ Filename: "{app}\{#Exe}"; Description: "启动梦魇"; Flags: nowait postinstall
 
 [Code]
 const
+  QueryAndWait = $00101000;  { SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION }
+  WM_CLOSE = $0010;
   UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{' + '{#ProductId}' + '}_is1';
 var
   PreviousVersion, PreviousDir, LegacyExe: String;
@@ -108,14 +112,63 @@ begin
   end;
 end;
 
+function NextScriptWindow(Parent, AfterWindow: HWND; ClassName: String; Title: Integer): HWND;
+  external 'FindWindowExW@user32.dll stdcall';
+function WindowProcess(Wnd: HWND; var PID: DWORD): DWORD;
+  external 'GetWindowThreadProcessId@user32.dll stdcall';
+function OpenProcess(Access: DWORD; Inherit: BOOL; PID: DWORD): THandle;
+  external 'OpenProcess@kernel32.dll stdcall';
+function QueryImage(Process: THandle; Flags: DWORD; Path: String; var Size: DWORD): Integer;
+  external 'QueryFullProcessImageNameW@kernel32.dll stdcall';
+function WaitForSingleObject(Handle: THandle; Timeout: DWORD): DWORD;
+  external 'WaitForSingleObject@kernel32.dll stdcall';
+function CloseHandle(Handle: THandle): BOOL;
+  external 'CloseHandle@kernel32.dll stdcall';
+
+function CloseRunningCopy(const Target: String): Boolean;
+var
+  Wnd: HWND;
+  PID, Size: DWORD;
+  Process: THandle;
+  Path: String;
+begin
+  Result := True;
+  { 设置窗口只会隐藏。向 AHK 隐藏主窗口请求正常退出，限定为将被覆盖的 EXE。 }
+  Wnd := NextScriptWindow(0, 0, 'AutoHotkey', 0);
+  while Wnd <> 0 do begin
+    if WindowProcess(Wnd, PID) <> 0 then begin
+      Process := OpenProcess(QueryAndWait, False, PID);
+      if Process <> 0 then begin
+        try
+          Size := 32768;
+          SetLength(Path, Size);
+          if (QueryImage(Process, 0, Path, Size) <> 0) and
+             (CompareText(Copy(Path, 1, Size), Target) = 0) then begin
+            Log('Requesting Mengyan exit before replacement: ' + Target);
+            PostMessage(Wnd, WM_CLOSE, 0, 0);
+            Result := WaitForSingleObject(Process, 5000) = 0;
+            Exit;
+          end;
+        finally
+          CloseHandle(Process);
+        end;
+      end;
+    end;
+    Wnd := NextScriptWindow(0, Wnd, 'AutoHotkey', 0);
+  end;
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Target, Found: String;
 begin
   Result := '';
   Target := ExpandConstant('{app}\{#Exe}');
-  if FileExists(Target) and GetVersionNumbersString(Target, Found) and (VersionDecision(Found) > 0) then
-    Result := '目标目录已存在更高版本的梦魇，不能覆盖。';
+  if not FileExists(Target) then Exit;
+  if GetVersionNumbersString(Target, Found) and (VersionDecision(Found) > 0) then
+    Result := '目标目录已存在更高版本的梦魇，不能覆盖。'
+  else if not CloseRunningCopy(Target) then
+    Result := '梦魇未能自动退出。请右键托盘图标选择「退出梦魇」，然后重试。';
 end;
 
 function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo,
@@ -132,6 +185,8 @@ begin
   end else if LegacyExe <> '' then
     Intro := '检测到旧版登录任务，原程序位于' + NewLine + LegacyExe + NewLine +
       '旧程序未登记为安装版。请退出旧程序，安装后在「常规设置」中确认是否切换自启动。';
+  if FileExists(ExpandConstant('{app}\{#Exe}')) then
+    Intro := Intro + NewLine + '开始安装时会自动退出此目录中运行的梦魇，请先保存修改。';
   Result := Intro + NewLine + '保留用户的快捷键与设置。' + NewLine + NewLine + MemoDirInfo;
   if MemoTasksInfo <> '' then Result := Result + NewLine + NewLine + MemoTasksInfo;
 end;
