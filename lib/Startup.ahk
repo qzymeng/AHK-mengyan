@@ -78,6 +78,33 @@ ConfirmStartupChange(mode) {
         "梦魇 · 更改登录启动项","YesNo Default2 Icon?") = "Yes"
 }
 
+StartupTaskDefinition(target) {
+    svc := ComObject("Schedule.Service")
+    svc.Connect()
+    def := svc.NewTask(0)
+    def.RegistrationInfo.Description := "梦魇 · 登录时启动"
+    user := EnvGet("USERDOMAIN") "\" A_UserName
+    def.Principal.UserId := user
+    def.Principal.LogonType := 3  ; TASK_LOGON_INTERACTIVE_TOKEN
+    def.Principal.RunLevel := 0
+    def.Settings.Priority := 4
+    def.Settings.DisallowStartIfOnBatteries := false
+    def.Settings.StopIfGoingOnBatteries := false
+    def.Settings.ExecutionTimeLimit := "PT0S"
+    trigger := def.Triggers.Create(9)
+    trigger.UserId := user
+    action := def.Actions.Create(0)
+    action.Path := target.Exe
+    action.Arguments := target.Args
+    action.WorkingDirectory := A_ScriptDir
+    return def
+}
+
+RegisterStartupTask(folder, name, def) {
+    ; 使用当前交互会话，密码参数必须传 VT_EMPTY。空字符串会触发 0x8007052E。
+    return folder.RegisterTaskDefinition(name, def, 6, def.Principal.UserId, ComValue(0, 0), 3)
+}
+
 SyncStartup(mode) {
     global AppIcon
     target := StartupCommand()
@@ -95,25 +122,7 @@ SyncStartup(mode) {
             throw Error("启动目录已有其他同名快捷方式，请先核对。")
     }
     if mode = 2 {
-        svc := ComObject("Schedule.Service")
-        svc.Connect()
-        def := svc.NewTask(0)
-        def.RegistrationInfo.Description := "梦魇 · 登录时启动"
-        user := EnvGet("USERDOMAIN") "\" A_UserName
-        def.Principal.UserId := user
-        def.Principal.LogonType := 3
-        def.Principal.RunLevel := 0
-        def.Settings.Priority := 4
-        def.Settings.DisallowStartIfOnBatteries := false
-        def.Settings.StopIfGoingOnBatteries := false
-        def.Settings.ExecutionTimeLimit := "PT0S"
-        trigger := def.Triggers.Create(9)
-        trigger.UserId := user
-        action := def.Actions.Create(0)
-        action.Path := target.Exe
-        action.Arguments := target.Args
-        action.WorkingDirectory := A_ScriptDir
-        folder.RegisterTaskDefinition("StartMengyan", def, 6, user, "", 3)
+        RegisterStartupTask(folder, "StartMengyan", StartupTaskDefinition(target))
     } else {
         if mode = 1
             FileCreateShortcut(target.Exe,target.Link,A_ScriptDir,target.Args,"梦魇",AppIcon)

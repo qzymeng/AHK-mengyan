@@ -1,4 +1,4 @@
-AppVersion := "V2.0.1"
+AppVersion := "V2.0.2"
 AppIcon := A_ScriptDir "\assets\梦.ico"
 
 ; 每次提交都在副本上校验，旧版 INI 只读。
