@@ -17,7 +17,13 @@ started := "2026-01-01 09:00"
 #Include lib\Editor.ahk
 #Include lib\Tray.ahk
 
-Present(g, options) => g.Show("Hide " options)
+presentations := 0
+Present(g, options) {
+    global presentations, mainGui
+    if mainGui && g.Hwnd = mainGui.Hwnd
+        presentations++
+    g.Show("Hide " options)
+}
 Failed(err,*) {
     FileAppend(err.Message "  " err.What "  " err.Extra "`n" err.Stack "`n","*","UTF-8")
     ExitApp(1)
@@ -28,8 +34,8 @@ Check(value, label) {
     FileAppend("OK: " label "`n","*","UTF-8")
 }
 
-cfg := Defaults(A_ScriptDir "\数据.ini")
-Check(cfg.Apps.Length=4 && cfg.Prefix="!+" && cfg.Apps[3].Path=IniRead("数据.ini","路径","msedgeexe"),"legacy")
+cfg := Defaults()
+Check(cfg.Apps.Length=4 && cfg.Prefix="!+" && !cfg.Startup && !cfg.Admin,"fresh profile")
 cfg.Admin := 0
 cfg.Startup := 0
 cfg.Plain := cfg.Ime := 1
@@ -46,8 +52,9 @@ catch as err
     conflict := !!InStr(err.Message,"已用于")
 Check(conflict,"conflict")
 InitStyle()
-TraySetIcon(A_ScriptDir "\assets\moon.ico",,true)
+TraySetIcon(AppIcon,,true)
 RefreshTray()
+Check(InStr(A_IconTip,AppVersion) && FileExist(AppIcon),"version and original icon")
 ApplyKeys(PlanKeys(cfg))
 RegisterDoubles()
 cfg.Launch := cfg.Pairs := 0
@@ -55,8 +62,13 @@ ApplyKeys(PlanKeys(cfg))
 cfg.Launch := cfg.Pairs := 1
 ApplyKeys(PlanKeys(cfg))
 Check(true,"tray and hotkey rebind")
+ShowPage(1)
+windowId := mainGui.Hwnd
+rowId := view.rows[1].Key.Hwnd
+buttons := ButtonStyles.Count
 loop 5 {
     ShowPage(A_Index)
+    Check(mainGui.Hwnd=windowId && presentations=1,"same window on page " A_Index)
     Snapshot(mainGui,A_Index)
     if A_Index = 1 {
         EditApp(1)
@@ -77,8 +89,9 @@ loop 5 {
         mainGui.Opt("-Disabled")
     }
 }
-HideSettings()
-Check(!ButtonStyles.Count,"control cleanup")
+loop 15
+    ShowPage(Mod(A_Index,5)+1)
+Check(mainGui.Hwnd=windowId && ButtonStyles.Count=buttons && presentations=1,"repeated navigation")
 try {
     existing := CurrentTask(TaskFolder())
     FileAppend("Task query: " (existing ? "registered" : "absent") "`n","*")
@@ -104,8 +117,10 @@ r.Held := Map()
 r.Down(ih,0xA0,0x2A)
 r.Up(ih,0xA0,0x2A)
 Check(r.Key="LShift","Shift recorder: " r.Key)
+ShowPage(4)
 FlipModifier("#")
 Check(cfg.Prefix="#!+" && ReadSettings(configPath).Prefix=cfg.Prefix,"save prefix")
+ShowPage(1)
 FlipApp(1)
 Check(!ReadSettings(configPath).Apps[1].Enabled,"per app toggle")
 ToggleGroup("Doubles")
@@ -115,14 +130,18 @@ for i in [1,2,3] {
     s.Apps.Push({Name:"新增 " i,Path:A_WinDir,Key:"^F" i,Enabled:1})
     Check(CommitSettings(s),"add item " i)
 }
-listPage := 2
-ShowPage(1)
-Check(listPage=2 && cfg.Apps.Length=7,"pagination")
+TurnPage(1)
+Check(listPage=2 && cfg.Apps.Length=7 && view.rows[1].Title.Text="新增 1","pagination")
+RowAction(1,FlipApp)
+Check(!cfg.Apps[5].Enabled,"row actions use current page")
+ShowPage(2)
 ResetKeys(2)
+Check(mainGui.Hwnd=windowId && view.rows[1].Key.Hwnd=rowId && presentations=1,"in-place settings updates")
 Check(cfg.CopyKey="^g" && cfg.PasteKey="^+v","reset clipboard shortcuts")
 mainGui.GetClientPos(,,&width,&height)
 Check(width=Px(856) && height=Px(552),"DPI")
 HideSettings()
+Check(!ButtonStyles.Count && !SwitchMotion.Count,"control cleanup")
 Scale := 1
 listPage := 1
 ShowPage(1)
@@ -135,6 +154,28 @@ for h, c in mainGui {
 }
 Sleep(100)
 Check(page=4,"native navigation click")
+if A_Args.Length && A_Args[1]="--offscreen" {
+    ; 在屏幕外、不激活窗口，覆盖可见窗口专用的绘制与动效路径。
+    mainGui.Opt("+ToolWindow")
+    mainGui.Show("NA x-30000 y-30000")
+    id := mainGui.Hwnd
+    mainGui.GetPos(&x0,&y0,&w0,&h0)
+    ShowPage(5)
+    Check(view.mode.Value=cfg.Startup+1 && view.mode.Visible,"startup choice")
+    ShowPage(1)
+    Check(!view.mode.Visible && view.rows[1].Key.Visible,"page visibility")
+    ToggleGroup("Launch")
+    motionActive := SwitchMotion.Count
+    Sleep(280)
+    Check(!SwitchMotion.Count && ButtonStyles[view.switches["Launch"].Hwnd].Style="off",
+        "switch settled (motion=" motionActive ")")
+    TurnPage(1)
+    ShowPage(4)
+    mainGui.GetPos(&x1,&y1,&w1,&h1)
+    Check(mainGui.Hwnd=id && x0=x1 && y0=y1 && w0=w1 && h0=h1
+        && DllCall("IsWindowVisible","ptr",id),"visible frame unchanged")
+    mainGui.Hide()
+}
 HideSettings()
 FileDelete(configPath)
 ExitApp(0)

@@ -1,4 +1,4 @@
-# 梦魇 2.0
+# 梦魇 V2.0.0
 
 Windows 桌面快捷键工具，使用 AutoHotkey v2。设置窗口采用浅色侧栏和 Windows 11 风格控件。托盘可快速控制五组功能。
 
@@ -8,7 +8,7 @@ Windows 桌面快捷键工具，使用 AutoHotkey v2。设置窗口采用浅色�
 2. 双击 [梦魇.ahk](./梦魇.ahk)。请将入口、`lib` 与 `assets` 保存在同一目录。使用 `--tray` 参数可仅启动托盘。
 3. 关闭设置窗口后程序仍在运行。双击托盘图标重新打开，右键可切换功能、重新加载或退出。已取消原鼠标侧键重载操作。
 
-首次运行时，如果入口旁有旧版 `数据.ini`，程序会读取其中的路径、功能开关、管理员和自启动偏好。旧配置不会被写回。仓库中的旧配置开启了管理员启动，因此首次启动可能出现 UAC 请求。取消授权后可使用普通权限。独立源码包不附带个人 INI，默认普通权限、关闭自启动。
+首次运行时，如果入口旁有旧版 `数据.ini`，程序会读取其中的路径、功能开关、管理员和自启动偏好。旧配置不会被写回。如未提供旧配置，默认使用普通权限并关闭自启动。
 
 V2 配置保存在 `%APPDATA%\Mengyan\settings.ini`。同一用户的各份 V2 程序共用此配置。通过 **常规设置 → 配置目录** 可以访问它。设置修改即时保存，启动项编辑窗口需点击“保存”，管理员权限在下次启动时生效。
 
@@ -48,9 +48,7 @@ V2 配置保存在 `%APPDATA%\Mengyan\settings.ini`。同一用户的各份 V2 �
 | `lib/Settings.ahk`、`lib/Shortcuts.ahk` | 配置迁移、持久化、快捷键注册、剪贴板、IME 与标点 |
 | `lib/Controls.ahk`、`lib/Window.ahk`、`lib/Editor.ahk` | 控件、设置页、编辑器和按键录制 |
 | `lib/Startup.ahk`、`lib/Tray.ahk` | 登录启动、权限管理和托盘菜单 |
-| `assets/`、`tools/Icons.ps1` | 程序图标和图标生成脚本，运行程序不需要 PowerShell |
+| `assets/`、`tools/Icons.ps1` | 原版 `梦.ico` 与托盘菜单图标。脚本只生成菜单图标，运行程序不需要 PowerShell |
 | `SmokeTest.ahk` | 在完整仓库内运行的隔离测试。临时配置和隐藏窗口渲染结果写入 `.test/` |
-
-历史脚本、[V1 功能说明](./V1说明.md) 和 `打包/` 内的旧版安装包保留作参考。V2 不加载旧脚本，也无需安装旧版 EXE。
 
 [AutoHotkey v2 中文文档](https://wyagd001.github.io/v2/docs/index.htm) · [v1.1 到 v2.0 的更改](https://wyagd001.github.io/v2/docs/v2-changes.htm)

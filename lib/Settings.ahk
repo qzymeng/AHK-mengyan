@@ -1,3 +1,6 @@
+AppVersion := "V2.0.0"
+AppIcon := A_ScriptDir "\assets\梦.ico"
+
 ; 每次提交都在副本上校验，旧版 INI 只读。
 Defaults(legacy := "") {
     edge := EnvGet("ProgramFiles(x86)") "\Microsoft\Edge\Application\msedge.exe"

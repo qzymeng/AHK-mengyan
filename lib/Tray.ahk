@@ -3,11 +3,11 @@ GroupNames() {
 }
 
 RefreshTray() {
-    global cfg, started
-    A_IconTip := "梦魇 2.0  ·  " (A_IsAdmin ? "管理员" : "普通权限") "`n启动于 " started
+    global cfg, started, AppVersion
+    A_IconTip := "梦魇 " AppVersion "  ·  " (A_IsAdmin ? "管理员" : "普通权限") "`n启动于 " started
     t := A_TrayMenu
     t.Delete()
-    t.Add("打开设置",(*) => ShowPage())
+    t.Add("打开设置",OpenSettings)
     t.SetIcon("打开设置",A_ScriptDir "\assets\settings.ico")
     t.Default := "打开设置"
     t.ClickCount := 2
@@ -27,13 +27,13 @@ RefreshTray() {
 }
 
 ToggleGroup(prop, *) {
-    global mainGui
+    global mainGui, page
     s := Draft()
     s.%prop% := !s.%prop%
     if !CommitSettings(s)
         return false
-    if mainGui
-        ShowPage()
+    if mainGui && page = Map("Launch",1,"Plain",2,"Ime",3,"Pairs",4,"Doubles",4,"Admin",5)[prop]
+        RefreshPage()
     return true
 }
 

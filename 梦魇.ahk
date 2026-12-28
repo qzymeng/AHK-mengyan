@@ -1,7 +1,7 @@
 #Requires AutoHotkey v2.0
 #SingleInstance Force
 #UseHook
-;@Ahk2Exe-SetMainIcon assets\moon.ico
+;@Ahk2Exe-SetMainIcon assets\梦.ico
 Persistent()
 SetWorkingDir(A_ScriptDir)
 configPath := A_AppData "\Mengyan\settings.ini"
@@ -28,12 +28,12 @@ try {
     if cfg.Admin
         RequestAdmin()
     InitStyle()
-    TraySetIcon(A_ScriptDir "\assets\moon.ico")
+    TraySetIcon(AppIcon)
     RefreshTray()
     ApplyKeys(bindings)
     RegisterDoubles()
     if !A_Args.Length || A_Args[1] != "--tray"
-        ShowPage(1)
+        OpenSettings()
 } catch as err {
     MsgBox(err.Message "`n" err.What "  " err.Extra "`n" err.Stack, "梦魇 · 启动失败", "Iconx")
     ExitApp(1)

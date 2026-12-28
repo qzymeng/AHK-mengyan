@@ -79,6 +79,7 @@ ConfirmStartupChange(mode) {
 }
 
 SyncStartup(mode) {
+    global AppIcon
     target := StartupCommand()
     folder := TaskFolder()
     task := CurrentTask(folder)
@@ -115,7 +116,7 @@ SyncStartup(mode) {
         folder.RegisterTaskDefinition("StartMengyan", def, 6, user, "", 3)
     } else {
         if mode = 1
-            FileCreateShortcut(target.Exe,target.Link,A_ScriptDir,target.Args,"梦魇",A_ScriptDir "\assets\moon.ico")
+            FileCreateShortcut(target.Exe,target.Link,A_ScriptDir,target.Args,"梦魇",AppIcon)
         if task {
             try folder.DeleteTask("StartMengyan",0)
             catch as err {

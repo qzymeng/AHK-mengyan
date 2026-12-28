@@ -146,11 +146,8 @@ BrowseTarget(nameEdit,pathEdit,folder,*) {
 }
 
 EditSwitch(a,ctrl,*) {
-    global ButtonStyles
     a.Enabled := !a.Enabled
-    ctrl.Text := a.Enabled ? "已开启" : "已关闭"
-    ButtonStyles[ctrl.Hwnd].Style := a.Enabled ? "on" : "off"
-    ctrl.Redraw()
+    UpdateSwitch(ctrl,a.Enabled,"启动项")
 }
 
 RecordEdit(a,ctrl,*) {
@@ -182,8 +179,8 @@ SaveItem(index,a,nameEdit,pathEdit,*) {
     if CommitSettings(s) {
         if !index
             listPage := Ceil(s.Apps.Length/4)
+        RefreshPage(true)
         CancelEdit()
-        ShowPage()
     }
 }
 
@@ -194,8 +191,8 @@ RemoveItem(index,*) {
     item := s.Apps.RemoveAt(index)
     if MsgBox("移除「" item.Name "」的启动快捷键？原文件将保留。","删除启动项","YesNo Default2 Icon?") = "Yes"
         && CommitSettings(s) {
+        RefreshPage(true)
         CancelEdit()
-        ShowPage()
     }
 }
 

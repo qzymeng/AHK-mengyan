@@ -1,6 +1,7 @@
 ; 保留原生 Button 的 Tab、空格、焦点和辅助功能语义，用 WM_DRAWITEM 绘制外观。
 ButtonStyles := Map()
 HoverButton := 0
+SwitchMotion := Map()
 Scale := A_ScreenDPI / 96
 IconFont := FileExist(A_WinDir "\Fonts\SegoeIcons.ttf") ? "Segoe Fluent Icons" : "Segoe MDL2 Assets"
 
@@ -53,6 +54,7 @@ Glyph(g,code,x,y,fg := "1265B5",bg := "FFFFFF",size := 15) {
     global IconFont
     c := LabelAt(g,Chr(code),x,y,36,36,size,fg,bg,false,"Center")
     FontFor(c,size,false,IconFont)
+    return c
 }
 
 ButtonAt(g,txt,x,y,w,h,fn,style := "normal",symbol := 0,bg := 0xFFFFFF) {
@@ -66,14 +68,68 @@ ButtonAt(g,txt,x,y,w,h,fn,style := "normal",symbol := 0,bg := 0xFFFFFF) {
 }
 
 SwitchAt(g,x,y,state,fn,name,bg := 0xFFFFFF) {
-    return ButtonAt(g,name (state ? " 已开启" : " 已关闭"),x,y,54,36,fn,state ? "on" : "off",0,bg)
+    global ButtonStyles
+    btn := ButtonAt(g,name (state ? " 已开启" : " 已关闭"),x,y,54,36,fn,state ? "on" : "off",0,bg)
+    ButtonStyles[btn.Hwnd].Name := name
+    return btn
+}
+
+SetLabel(ctrl,text) {
+    if ctrl.Text !== text
+        ctrl.Text := text
+}
+
+SetButtonStyle(ctrl,style) {
+    global ButtonStyles
+    b := ButtonStyles[ctrl.Hwnd]
+    if b.Style != style {
+        b.Style := style
+        ctrl.Redraw()
+    }
+}
+
+; 只移动滑块，不操作窗口尺寸。遵循系统的客户端动画设置。
+UpdateSwitch(ctrl,state,name,animate := true) {
+    global ButtonStyles, SwitchMotion
+    h := ctrl.Hwnd
+    b := ButtonStyles[h]
+    target := state ? "on" : "off"
+    b.Name := name
+    if !animate && SwitchMotion.Has(h)
+        SwitchMotion.Delete(h)
+    if b.Style != target && animate && DllCall("IsWindowVisible","ptr",h)
+        && DllCall("SystemParametersInfo","uint",0x1042,"uint",0,"int*",&enabled:=0,"uint",0) && enabled {
+        from := SwitchMotion.Has(h) ? SwitchMotion[h].pos : (b.Style="on")
+        SwitchMotion[h] := {start:A_TickCount,from:from,pos:from,to:!!state}
+        SetTimer(AnimateSwitches,16)
+    }
+    SetButtonStyle(ctrl,target)
+    SetLabel(ctrl,name (state ? " 已开启" : " 已关闭"))
+}
+
+AnimateSwitches() {
+    global SwitchMotion
+    for h, motion in SwitchMotion {
+        t := Min(1,(A_TickCount-motion.start)/140)
+        motion.pos := motion.to + (motion.from-motion.to)*(1-t)**3
+        if t >= 1
+            SwitchMotion.Delete(h)
+        DllCall("InvalidateRect","ptr",h,"ptr",0,"int",0)
+    }
+    if !SwitchMotion.Count
+        SetTimer(AnimateSwitches,0)
 }
 
 CloseWindow(g) {
-    global ButtonStyles
-    for h, c in g
+    global ButtonStyles, SwitchMotion, HoverButton
+    for h, c in g {
+        if h = HoverButton
+            HoverButton := 0
+        if SwitchMotion.Has(h)
+            SwitchMotion.Delete(h)
         if ButtonStyles.Has(h)
             ButtonStyles.Delete(h)
+    }
     g.Destroy()
 }
 
@@ -127,7 +183,7 @@ PaintText(dc,text,x,w,h,color,size := 14,icon := false,left := false) {
 }
 
 DrawButton(wParam,p,*) {
-    global ButtonStyles,HoverButton
+    global ButtonStyles,HoverButton,SwitchMotion
     if NumGet(p,"uint") != 4
         return
     offset := A_PtrSize = 8 ? 24 : 20
@@ -147,7 +203,8 @@ DrawButton(wParam,p,*) {
         on := kind = "on"
         fill := on ? (hover ? 0x0057A6 : 0x0067C0) : (hover ? 0xE3E8F0 : 0xF1F3F7)
         PaintBox(dc,Px(6),Px(7),Px(42),Px(22),Px(22),fill,on ? fill : 0x808895)
-        PaintBox(dc,Px(on ? 30 : 10),Px(11),Px(14),Px(14),Px(14),on ? 0xffffff : 0x566170)
+        pos := SwitchMotion.Has(h) ? SwitchMotion[h].pos : on
+        PaintBox(dc,Px(10+20*pos),Px(11),Px(14),Px(14),Px(14),on ? 0xffffff : 0x566170)
     } else if kind = "nav" || kind = "selected" {
         selected := kind = "selected"
         PaintBox(dc,0,0,width,height,Px(12),selected ? 0xDDEAF9 : (hover ? 0xE3E9F1 : b.Bg))
