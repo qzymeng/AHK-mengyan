@@ -24,6 +24,9 @@ RefreshTray() {
     t.Add("安装版自动检查更新",ToggleUpdates)
     if cfg.CheckUpdates
         t.Check("安装版自动检查更新")
+    t.Add("同时检查 mengyan.qzym.top",ToggleServerUpdates)
+    if cfg.ServerUpdates
+        t.Check("同时检查 mengyan.qzym.top")
     t.Add()
     t.Add("重新加载",(*) => Reload())
     t.SetIcon("重新加载",A_ScriptDir "\assets\reload.ico")

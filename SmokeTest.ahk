@@ -38,6 +38,7 @@ Check(value, label) {
 cfg := Defaults()
 Check(ReleaseCheck.ReadTag('{"tag_name":"v2.10.0"}')="v2.10.0" && ReleaseCheck.Newer("v2.10.0","V2.9.9"),"release numeric ordering")
 Check(!ReleaseCheck.ReadTag('{"tag_name":"v3.0.0-beta"}') && !ReleaseCheck.Newer("V2.0.0","V2.0.0"),"skip previews and same version")
+CheckUpdateSources()
 Check(cfg.Apps.Length=4 && cfg.Prefix="!+" && !cfg.Startup && !cfg.Admin,"fresh profile")
 cfg.Admin := 0
 cfg.Startup := 0
@@ -182,6 +183,51 @@ if A_Args.Length && A_Args[1]="--offscreen" {
 HideSettings()
 FileDelete(configPath)
 ExitApp(0)
+
+; 离线提供两种响应，测试不调用凭据管理器或网络。
+class MockUpdateCheck extends ReleaseCheck {
+    static SendRequest(source) {
+        if source="GitHub"
+            return MockReply('{"tag_name":"v2.9.0","prerelease":false}')
+        return MockReply('{"version":"2.10.0","downloadUrl":"https://mengyan.qzym.top/download/Mengyan-Setup-2.10.0-x64.exe",'
+            . '"sha256":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}')
+    }
+}
+class MockReply {
+    Status := 200
+    ready := true
+    __New(body) => this.ResponseText := body
+    WaitForResponse(*) => this.ready
+    Abort() => this.ready := false
+}
+
+CheckUpdateSources() {
+    global cfg
+    jobs := MockUpdateCheck.BeginRequests(cfg.ServerUpdates)
+    Check(jobs.Length=1 && jobs[1].source="GitHub","server opt-in defaults off")
+    jobs := MockUpdateCheck.BeginRequests(true)
+    jobs[1].request.ready := false
+    Check(!MockUpdateCheck.Collect(jobs) && jobs[2].release.version="2.10.0","independent parallel polling")
+    jobs[1].request.ready := true
+    Check(MockUpdateCheck.Collect(jobs) && MockUpdateCheck.Best(jobs).source="梦魇服务器","newest server release")
+    jobs[1].release.version := "2.10.0"
+    Check(MockUpdateCheck.Best(jobs).source="GitHub","prefer GitHub on tie")
+    jobs := MockUpdateCheck.BeginRequests(true)
+    jobs[1].request.Status := 404
+    Check(MockUpdateCheck.Collect(jobs) && MockUpdateCheck.Best(jobs).version="2.10.0","GitHub unavailable")
+    jobs := MockUpdateCheck.BeginRequests(true)
+    jobs[2].started := A_TickCount-25000
+    Check(MockUpdateCheck.Collect(jobs) && MockUpdateCheck.Best(jobs).version="2.9.0","server timed out")
+    jobs := MockUpdateCheck.BeginRequests(true)
+    jobs[1].request.ResponseText := '{"tag_name":"v3.0.0","prerelease":true}'
+    jobs[2].request.ResponseText := StrReplace(jobs[2].request.ResponseText,"mengyan.qzym.top","untrusted.invalid")
+    Check(MockUpdateCheck.Collect(jobs) && !MockUpdateCheck.Best(jobs),"reject previews and foreign download URLs")
+    manifest := A_ScriptDir "\dist\update.json"
+    if FileExist(manifest) {
+        current := ReleaseCheck.Parse("梦魇服务器",FileRead(manifest,"UTF-8"))
+        Check(current && current.version=SubStr(AppVersion,2),"build manifest matches executable")
+    }
+}
 
 ; 仅渲染自身隐藏窗口的客户区。
 Snapshot(g,name) {

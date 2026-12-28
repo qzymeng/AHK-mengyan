@@ -65,6 +65,13 @@ try {
     $file = Get-Item -LiteralPath "$out\Mengyan-Setup-$ver-x64.exe"
     $hash = (Get-FileHash -LiteralPath $file.FullName).Hash
     [IO.File]::WriteAllText($file.FullName+'.sha256',"$hash  $($file.Name)`n")
+    # 本地生成预留接口文件，构建时不连接服务器。
+    $manifest = [ordered]@{
+        version = $ver
+        downloadUrl = "https://mengyan.qzym.top/download/$($file.Name)"
+        sha256 = $hash
+    } | ConvertTo-Json
+    [IO.File]::WriteAllText("$out\update.json", $manifest)
     Write-Output "$($file.FullName)`nSHA256 $hash"
 } finally {
     if (Test-Path -LiteralPath $entry) {Remove-Item -LiteralPath $entry}
