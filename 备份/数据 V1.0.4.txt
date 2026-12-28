@@ -1,0 +1,5 @@
+﻿msedgeexe:C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
+YuanShen.exe:D:\Program Files\Genshin Impact\Genshin Impact Game\YuanShen.exe
+中英文切换:0
+快捷启动:1
+无格式复制粘贴:0
