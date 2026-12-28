@@ -334,7 +334,8 @@ SystemPage(g) {
     VersionBadge(g,361,403,AppVersion)
     LabelAt(g,"运行环境  AutoHotkey " A_AhkVersion "    ·    作者  梦魇",310,433,375,24,10,"526279")
     LabelAt(g,"本次启动于 " started,310,462,380,24,10,"526279")
-    ButtonAt(g,"配置目录",686,421,116,38,OpenConfig)
+    ButtonAt(g,"检查更新",686,401,116,36,CheckNow,"key")
+    ButtonAt(g,"配置目录",686,448,116,36,OpenConfig)
 }
 
 OpenConfig(*) {

@@ -17,8 +17,25 @@ started := FormatTime(, "yyyy-MM-dd HH:mm")
 #Include lib\Window.ahk
 #Include lib\Editor.ahk
 #Include lib\Tray.ahk
+#Include lib\Updates.ahk
 
 Present(g, options) => g.Show(options)
+
+; 安装包回归测试在独立目录中运行，不读取用户偏好或启用全局快捷键。
+if A_IsCompiled && A_Args.Length && A_Args[1]="--verify-package" {
+    try {
+        if !VerCompare(FileGetVersion(A_ScriptFullPath), SubStr(AppVersion,2))
+            && FileExist(AppIcon) && PlanKeys(Defaults()).Count > 0 {
+            TraySetIcon(AppIcon)
+            cfg := Defaults()
+            RefreshTray()
+            ExitApp(0)
+        }
+    } catch {
+        ExitApp(1)
+    }
+    ExitApp(1)
+}
 
 try {
     cfg := ReadSettings(configPath,A_ScriptDir "\数据.ini")
@@ -32,6 +49,8 @@ try {
     RefreshTray()
     ApplyKeys(bindings)
     RegisterDoubles()
+    if A_IsCompiled && cfg.CheckUpdates
+        SetTimer(ScheduledCheck,-6000)
     if !A_Args.Length || A_Args[1] != "--tray"
         OpenSettings()
 } catch as err {

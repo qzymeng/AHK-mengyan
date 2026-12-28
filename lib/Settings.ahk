@@ -7,7 +7,7 @@ Defaults(legacy := "") {
     game := "D:\Program Files\Genshin Impact\Genshin Impact Game\YuanShen.exe"
     s := {Launch:1, Plain:0, Ime:0, Pairs:1, Doubles:1, Admin:0, Startup:0,
         CopyKey:"^g", PasteKey:"^+v", English:"LShift", Chinese:"RShift",
-        ToggleKey:"^!Space", Prefix:"!+", Apps:[]}
+        ToggleKey:"^!Space", Prefix:"!+", CheckUpdates:1, Apps:[]}
     if FileExist(legacy) {
         for prop, name in Map("Launch","快捷启动","Plain","无格式复制粘贴","Ime","中英文切换")
             s.%prop% := IniRead(legacy,"功能",name,s.%prop%) = 1

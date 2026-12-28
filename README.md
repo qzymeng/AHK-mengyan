@@ -2,7 +2,17 @@
 
 Windows 桌面快捷键工具，使用 AutoHotkey v2。设置窗口采用浅色侧栏和 Windows 11 风格控件。托盘可快速控制五组功能。
 
-## 启动
+## 安装与升级
+
+在 Windows 10 或 11 x64 上运行 `Mengyan-Setup-2.0.0-x64.exe`。安装包内含运行时，无需另外安装 AutoHotkey。可以选择当前用户或所有用户，按需创建桌面快捷方式。
+
+再次运行安装包时，安装向导按原应用 ID 识别已有安装，沿用上次安装范围和路径。更高版本会升级，同版本可修复，低版本会被拦截。升级前保存编辑中的内容，如有文件占用请按向导提示关闭梦魇。安装包不会写入或删除 `%APPDATA%\Mengyan` 中的设置。
+
+如果只检测到旧版登录任务，向导会提示旧程序位置。建议先退出旧版，再安装新版，在 **常规设置 → 登录时启动** 选择需要的模式，按提示接管旧任务。卸载前请在常规设置关闭登录自启动。
+
+安装版默认每天最多自动检查一次公开的 GitHub 正式发行版。可在托盘取消勾选“安装版自动检查更新”，或点击“检查更新”立即查询。发现更新后由用户确认打开发布页，自行下载安装包。后台网络失败时不弹窗。私有仓库、未发布正式版或网络不可用时，仍可直接运行新安装包离线升级。
+
+## 从源码启动
 
 1. 安装 [AutoHotkey v2](https://www.autohotkey.com/)，退出正在运行的旧版梦魇。
 2. 双击 [梦魇.ahk](./梦魇.ahk)。请将入口、`lib` 与 `assets` 保存在同一目录。使用 `--tray` 参数可仅启动托盘。
@@ -40,6 +50,20 @@ V2 配置保存在 `%APPDATA%\Mengyan\settings.ini`。同一用户的各份 V2 �
 
 首次导入只保留偏好，不操作 Windows 启动项。若页面显示不一致，可点击“重新应用”。识别到旧版梦魇任务时会询问是否接管。切换前请核对原路径，取消会保留原任务。移动目录或删除程序前，建议先关闭登录自启动。
 
+## 构建和发布
+
+在 Windows 上安装 PowerShell 7、AutoHotkey v2 x64 和 Ahk2Exe。在仓库根目录运行以下命令。
+
+```powershell
+pwsh -File .\tools\Build.ps1 -Bootstrap
+```
+
+首次构建会按需下载已固定版本并校验的 [Inno Setup 6](https://jrsoftware.org/inno-setup/downloads) 便携编译器和[简体中文语言文件](https://github.com/jrsoftware/issrc/blob/is-6_7_4/Files/Languages/Unofficial/ChineseSimplified.isl)，缓存于 `.test`。可用 `-Proxy` 指定代理，或用 `-AhkDir` 和 `-Iscc` 指定现有工具位置。依赖就绪后无需联网，执行 `pwsh -File .\tools\Build.ps1` 即可。安装包与 SHA-256 校验文件输出到 `dist`，默认未签名。
+
+发布新版时，修改 `lib/Settings.ahk` 中的 `AppVersion`，例如 `V2.0.1`。构建脚本会同步 EXE 文件版本和安装包版本。请保持 `tools/Mengyan.iss` 中的 AppId 不变。将安装包与校验文件附加到同版本的 [GitHub Release](https://github.com/qzymeng/AHK-mengyan/releases)，使用 `v2.0.1` 这样的标签并设为最新正式版。程序通过 [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) 匿名查询，单独推送代码或标签不会触发更新。
+
+使用项目内的便携编译器构建后，可执行 `pwsh -File .\tools\Test-Installer.ps1`。测试使用随机应用 ID 和独立临时目录，创建当前用户的临时卸载记录，验证首次安装、独立程序自检、同版修复、模拟跨版本升级、阻止降级及卸载。模拟版本仅改变安装包元数据，不发布代码。
+
 ## 项目结构与验证
 
 | 路径 | 职责 |
@@ -48,6 +72,7 @@ V2 配置保存在 `%APPDATA%\Mengyan\settings.ini`。同一用户的各份 V2 �
 | `lib/Settings.ahk`、`lib/Shortcuts.ahk` | 配置迁移、持久化、快捷键注册、剪贴板、IME 与标点 |
 | `lib/Controls.ahk`、`lib/Window.ahk`、`lib/Editor.ahk` | 控件、设置页、编辑器和按键录制 |
 | `lib/Startup.ahk`、`lib/Tray.ahk` | 登录启动、权限管理和托盘菜单 |
+| `lib/Updates.ahk`、`tools/Mengyan.iss` | 后台版本检测及中文安装向导 |
 | `assets/`、`tools/Icons.ps1` | 原版 `梦.ico` 与托盘菜单图标。脚本只生成菜单图标，运行程序不需要 PowerShell |
 | `SmokeTest.ahk` | 在完整仓库内运行的隔离测试。临时配置和隐藏窗口渲染结果写入 `.test/` |
 

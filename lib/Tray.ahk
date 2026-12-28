@@ -20,6 +20,11 @@ RefreshTray() {
             t.Check(label)
     }
     t.Add()
+    t.Add("检查更新",CheckNow)
+    t.Add("安装版自动检查更新",ToggleUpdates)
+    if cfg.CheckUpdates
+        t.Check("安装版自动检查更新")
+    t.Add()
     t.Add("重新加载",(*) => Reload())
     t.SetIcon("重新加载",A_ScriptDir "\assets\reload.ico")
     t.Add("退出梦魇",(*) => ExitApp())

@@ -16,6 +16,7 @@ started := "2026-01-01 09:00"
 #Include lib\Window.ahk
 #Include lib\Editor.ahk
 #Include lib\Tray.ahk
+#Include lib\Updates.ahk
 
 presentations := 0
 Present(g, options) {
@@ -35,6 +36,8 @@ Check(value, label) {
 }
 
 cfg := Defaults()
+Check(ReleaseCheck.ReadTag('{"tag_name":"v2.10.0"}')="v2.10.0" && ReleaseCheck.Newer("v2.10.0","V2.9.9"),"release numeric ordering")
+Check(!ReleaseCheck.ReadTag('{"tag_name":"v3.0.0-beta"}') && !ReleaseCheck.Newer("V2.0.0","V2.0.0"),"skip previews and same version")
 Check(cfg.Apps.Length=4 && cfg.Prefix="!+" && !cfg.Startup && !cfg.Admin,"fresh profile")
 cfg.Admin := 0
 cfg.Startup := 0
