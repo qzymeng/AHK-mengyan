@@ -1,4 +1,4 @@
-# 梦魇 V2.0.3
+# 梦魇 V2.0.4
 
 作者 **轻舟逸梦**　·　博客 [qzym.top](https://qzym.top)
 
@@ -6,7 +6,7 @@ Windows 桌面快捷键工具，使用 AutoHotkey v2。设置窗口采用浅色�
 
 ## 安装与升级
 
-在 Windows 10 或 11 x64 上运行 `Mengyan-Setup-2.0.3-x64.exe`。安装包内含运行时，无需另外安装 AutoHotkey。可以选择当前用户或所有用户，按需创建桌面快捷方式。
+在 Windows 10 或 11 x64 上运行 `Mengyan-Setup-2.0.4-x64.exe`。安装包内含运行时，无需另外安装 AutoHotkey。可以选择当前用户或所有用户，按需创建桌面快捷方式。
 
 再次运行安装包时，安装向导按原应用 ID 识别已有安装，沿用上次安装范围和路径。更高版本会升级，同版本可修复，低版本会被拦截。安装包不会写入或删除 `%APPDATA%\Mengyan` 中的设置。
 
@@ -31,10 +31,10 @@ Windows 桌面快捷键工具，使用 AutoHotkey v2。设置窗口采用浅色�
 
 默认只访问 GitHub，**同时检查 mengyan.qzym.top** 初始关闭。服务器准备好之前无须改动 DNS 或服务器，也不需要上传 `update.json`。
 
-以后为 `mengyan.qzym.top` 配置 HTTPS，在站点的 `/download/` 目录先上传安装包，再把同次构建的 `dist/update.json` 原样放到站点根目录，确保两个地址直接返回文件且不重定向。清单由构建脚本按固定顺序生成，包含 `version`、`downloadUrl` 和 `sha256`。V2.0.3 示例路径如下。
+以后为 `mengyan.qzym.top` 配置 HTTPS，在站点的 `/download/` 目录先上传安装包，再把同次构建的 `dist/update.json` 原样放到站点根目录，确保两个地址直接返回文件且不重定向。清单由构建脚本按固定顺序生成，包含 `version`、`downloadUrl` 和 `sha256`。V2.0.4 示例路径如下。
 
 - `https://mengyan.qzym.top/update.json`
-- `https://mengyan.qzym.top/download/Mengyan-Setup-2.0.3-x64.exe`
+- `https://mengyan.qzym.top/download/Mengyan-Setup-2.0.4-x64.exe`
 
 勾选托盘里的“同时检查 mengyan.qzym.top”，再点“检查更新”验证。以后每次检查都会并行访问两个来源，忽略失败来源，取较高的正式版本，同版本优先 GitHub。两边都失败时不判定为最新版。服务器下载路径必须匹配固定域名、版本和文件名。清单中的 SHA-256 供手动校验，程序只打开浏览器，不会校验浏览器下载到磁盘的文件。
 
@@ -72,11 +72,19 @@ V2 配置保存在 `%APPDATA%\Mengyan\settings.ini`。同一用户的各份 V2 �
 
 ## 登录自启动
 
-V2.0.2 修复了选择高优先级时出现的 `0x8007052E` 错误。此模式使用当前用户的交互式登录会话，无需输入或保存 Windows 密码。升级后重新选择「高优先级 · 计划任务」，如果已经选中则点击「重新应用」。
+V2.0.4 恢复 V1.1.1 的「当任何用户登录时」触发条件。已选「高优先级 · 计划任务」的旧版用户，如果常规设置提示触发器需要更新，点击一次「重新应用」。可在 Windows 任务计划程序库中查看 `StartMengyan` 的「触发器」选项卡进行核对。
+
+管理计划任务需要管理员权限。梦魇已经以管理员身份运行时会直接应用，普通权限下会请求 Windows 授权。取消授权会保留原设置。触发器不限制登录者，任务仍在设置它的账户已登录的交互会话内运行，不会在其他账户的桌面启动。任务本身以普通权限运行，启用「管理员权限启动」后，梦魇启动时仍可能弹出授权提示。V2.0.2 修复的 `0x8007052E` 问题仍使用交互式登录方式处理，任务不保存密码。
 
 在“常规设置”选择关闭、普通启动文件夹或高优先级计划任务。普通模式使用 `梦魇.lnk`，计划任务名为 `StartMengyan`。高优先级和管理员权限分别控制。脚本模式显式调用当前 v2 解释器，兼容带空格的路径。
 
 首次导入只保留偏好，不操作 Windows 启动项。若页面显示不一致，可点击“重新应用”。识别到旧版梦魇任务时会询问是否接管。切换前请核对原路径，取消会保留原任务。移动目录或删除程序前，建议先关闭登录自启动。
+
+### 登录后托盘图标没有出现
+
+V2.0.4 由主程序负责恢复托盘图标，无需额外启动器。登录时快捷键和托盘分别初始化，任务栏尚未就绪时会自动重试。启动初期会多次核对图标是否已注册，稳定后每分钟检查一次。收到任务栏重建通知后会提前检查。图标丢失时重新注册，保留原有菜单和快捷键。
+
+如果图标在任务栏的「显示隐藏的图标」中，可以在 Windows 11 的「设置 → 个性化 → 任务栏」中选择显示梦魇。程序不会更改 Windows 的图标折叠偏好。
 
 ## 构建和发布
 
@@ -90,10 +98,10 @@ pwsh -File .\tools\Build.ps1 -Bootstrap
 
 ### 发布到 GitHub Releases
 
-1. 本次可直接发布 V2.0.3。下次发布先将 `lib/Settings.ahk` 中的 `AppVersion` 提高到例如 `V2.0.4`，重新构建并提交代码。请保持 `tools/Mengyan.iss` 中的 AppId 不变。检查 `git status` 和 `git log -1`，确认提交后执行 `git push origin main`。构建产物位于被 Git 忽略的 `dist` 目录。
-2. 打开 [新建发行版](https://github.com/qzymeng/AHK-mengyan/releases/new)，选择新标签 `v2.0.3`，目标分支选刚推送的 `main`。标题可填“梦魇 V2.0.3”，填写变更说明。标签须为三段数字，可带 `v` 或 `V` 前缀。
-3. 附加 `dist/Mengyan-Setup-2.0.3-x64.exe` 和对应的 `.exe.sha256`。不要勾选预发行版，设为最新发行版，点击 **Publish release**。不要只保存草稿。参见 [GitHub 发布流程](https://docs.github.com/zh/repositories/releasing-projects-on-github/managing-releases-in-a-repository)。
-4. 在已配置凭据的电脑点击“检查更新”。若本机是 V2.0.3 且 GitHub 也为 V2.0.3，显示同版即验证成功。发布 V2.0.4 后，V2.0.3 才会收到升级提示。仅推送提交、标签或上传源码 ZIP 不足以生成正式发行版。
+1. 本次可直接发布 V2.0.4。下次发布先将 `lib/Settings.ahk` 中的 `AppVersion` 提高到例如 `V2.0.5`，重新构建并提交代码。请保持 `tools/Mengyan.iss` 中的 AppId 不变。检查 `git status` 和 `git log -1`，确认提交后执行 `git push origin main`。构建产物位于被 Git 忽略的 `dist` 目录。
+2. 打开 [新建发行版](https://github.com/qzymeng/AHK-mengyan/releases/new)，选择新标签 `v2.0.4`，目标分支选刚推送的 `main`。标题可填“梦魇 V2.0.4”，填写变更说明。标签须为三段数字，可带 `v` 或 `V` 前缀。
+3. 附加 `dist/Mengyan-Setup-2.0.4-x64.exe` 和对应的 `.exe.sha256`。不要勾选预发行版，设为最新发行版，点击 **Publish release**。不要只保存草稿。参见 [GitHub 发布流程](https://docs.github.com/zh/repositories/releasing-projects-on-github/managing-releases-in-a-repository)。
+4. 在已配置凭据的电脑点击“检查更新”。若本机是 V2.0.4 且 GitHub 也为 V2.0.4，显示同版即验证成功。发布 V2.0.5 后，V2.0.4 才会收到升级提示。仅推送提交、标签或上传源码 ZIP 不足以生成正式发行版。
 
 使用项目内的便携编译器构建后，可执行 `pwsh -File .\tools\Test-Installer.ps1`。测试使用随机应用 ID 和独立临时目录，创建当前用户的临时卸载记录，验证首次安装、独立程序自检、同版修复、模拟跨版本升级、阻止降级及卸载。升级测试会运行两份独立的 AutoHotkey 常驻测试程序，检查目标程序正常退出，另一目录的同名程序保持运行。
 
@@ -107,7 +115,7 @@ pwsh -File .\tools\Build.ps1 -Bootstrap
 | `lib/Startup.ahk`、`lib/Tray.ahk` | 登录启动、权限管理和托盘菜单 |
 | `lib/Updates.ahk`、`tools/Mengyan.iss` | 后台版本检测及中文安装向导 |
 | `assets/`、`tools/Icons.ps1` | 原版 `梦.ico` 与托盘菜单图标。脚本只生成菜单图标，运行程序不需要 PowerShell |
-| `tools/Test-Startup.ahk` | 用 AutoHotkey v2 单独运行。真实注册、更新、读回并删除一条禁用的随机命名测试任务，不修改现有登录任务。 |
-| `SmokeTest.ahk` | 在完整仓库内运行的隔离测试。临时配置和隐藏窗口渲染结果写入 `.test/` |
+| `tools/Test-Startup.ahk` | 以管理员身份用 AutoHotkey v2 运行。验证禁用的临时任务从指定用户触发改成任何用户登录触发，检查运行账户、权限和操作，最后删除临时任务。 |
+| `SmokeTest.ahk` | 在完整仓库内运行的隔离测试。临时配置和隐藏窗口渲染结果写入 `.test/`。另用 `--tray-test` 验证托盘图标丢失和任务栏重建后的恢复，只操作测试进程的图标。 |
 
 [AutoHotkey v2 中文文档](https://wyagd001.github.io/v2/docs/index.htm) · [v1.1 到 v2.0 的更改](https://wyagd001.github.io/v2/docs/v2-changes.htm)

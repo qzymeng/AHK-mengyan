@@ -325,7 +325,7 @@ SystemPage(g) {
     LabelAt(g,"登录时启动",286,224,164,35,11,"202A3D","FFFFFF",true)
     view.mode := g.AddDropDownList(Box(555,225,250,32) " Choose" (cfg.Startup+1) " R3",["关闭","普通  ·  启动文件夹","高优先级  ·  计划任务"])
     view.mode.OnEvent("Change",ChangeStartup)
-    LabelAt(g,"高优先级使用登录计划任务。更改时可能需要管理员权限。",286,267,531,26,10,"526279")
+    LabelAt(g,"高优先级任务在任何用户登录时触发，设置时需要管理员权限。",286,267,531,26,10,"526279")
     view.status := LabelAt(g,"",286,305,365,36,10,"146849")
     ButtonAt(g,"重新应用",685,304,118,38,RepairStartup)
     Panel(g,222,378,606,132)

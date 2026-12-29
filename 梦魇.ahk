@@ -1,5 +1,6 @@
 #Requires AutoHotkey v2.0
 #SingleInstance Force
+#NoTrayIcon
 #UseHook
 ;@Ahk2Exe-SetMainIcon assets\梦.ico
 Persistent()
@@ -20,6 +21,10 @@ started := FormatTime(, "yyyy-MM-dd HH:mm")
 #Include lib\Updates.ahk
 
 Present(g, options) => g.Show(options)
+
+; 仅处理当前账户的登录启动变更，避免第二次初始化设置、托盘和快捷键。
+if A_Args.Length && A_Args[1] = "--apply-startup"
+    ExitApp(ApplyStartupRequest(A_Args))
 
 ; 安装包回归测试在独立目录中运行，不读取用户偏好或启用全局快捷键。
 if A_IsCompiled && A_Args.Length && A_Args[1]="--verify-package" {
@@ -47,6 +52,7 @@ try {
     InitStyle()
     TraySetIcon(AppIcon)
     RefreshTray()
+    StartTrayMonitor()
     ApplyKeys(bindings)
     RegisterDoubles()
     if A_IsCompiled && cfg.CheckUpdates

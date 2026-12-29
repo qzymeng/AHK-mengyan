@@ -40,6 +40,9 @@ Check(ReleaseCheck.ReadTag('{"tag_name":"v2.10.0"}')="v2.10.0" && ReleaseCheck.N
 Check(!ReleaseCheck.ReadTag('{"tag_name":"v3.0.0-beta"}') && !ReleaseCheck.Newer("V2.0.0","V2.0.0"),"skip previews and same version")
 CheckUpdateSources()
 Check(cfg.Apps.Length=4 && cfg.Prefix="!+" && !cfg.Startup && !cfg.Admin,"fresh profile")
+Check(ApplyStartupRequest(["--apply-startup","2","invalid\account"]) = 2
+    && ApplyStartupRequest(["--apply-startup","3",EnvGet("USERDOMAIN") "\" A_UserName]) = 2,
+    "startup helper rejects wrong account and invalid mode")
 cfg.Admin := 0
 cfg.Startup := 0
 cfg.Plain := cfg.Ime := 1
@@ -59,6 +62,22 @@ InitStyle()
 TraySetIcon(AppIcon,,true)
 RefreshTray()
 Check(InStr(A_IconTip,AppVersion) && FileExist(AppIcon),"version and original icon")
+if A_Args.Length && A_Args[1]="--tray-test" {
+    Check(!TrayRegistered(),"no icon before main instance is ready")
+    StartTrayMonitor()
+    Check(TrayRegistered(),"tray registered with Explorer")
+    ; 仅删除测试进程自己的图标，模拟进程仍在运行但托盘丢失，不重启 Explorer。
+    Check(DllCall("shell32\Shell_NotifyIconW","uint",2,"ptr",TrayIconData(),"int")
+        && !A_IconHidden && !TrayRegistered(),"simulate missing tray icon")
+    Sleep(1500)
+    Check(TrayRegistered() && A_IconFile=AppIcon && A_TrayMenu.Default="打开设置",
+        "timer restored original tray icon and menu")
+    A_IconHidden := true
+    PostMessage(DllCall("RegisterWindowMessage","str","TaskbarCreated","uint"),0,0,,A_ScriptHwnd)
+    Sleep(1000)
+    Check(TrayRegistered(),"taskbar broadcast restored tray icon")
+    ExitApp(0)
+}
 ApplyKeys(PlanKeys(cfg))
 RegisterDoubles()
 cfg.Launch := cfg.Pairs := 0
